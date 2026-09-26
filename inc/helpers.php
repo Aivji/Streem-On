@@ -14,9 +14,19 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 /* ---------------- URL / base path ---------------- */
 function base_url(): string {
     if (SITE_URL !== '') return rtrim(SITE_URL, '/');
-    $https  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+    // Behind a TLS-terminating proxy (Railway, Heroku, most PaaS) the container
+    // sees plain HTTP on an internal port, but the browser is on HTTPS. Honour
+    // the forwarded scheme/host so asset URLs match the page and aren't blocked
+    // as mixed content (which silently breaks the CSS/JS = "theme not loading").
+    $xfProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+    if ($xfProto !== '') $xfProto = strtolower(trim(explode(',', $xfProto)[0]));
+    $https  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+           || ($_SERVER['SERVER_PORT'] ?? '') === '443'
+           || $xfProto === 'https'
+           || (($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on');
     $scheme = $https ? 'https' : 'http';
-    $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $host   = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if (str_contains($host, ',')) $host = trim(explode(',', $host)[0]);
     $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
     // if running from /admin, step up one level for the site root
     if (substr($dir, -6) === '/admin') $dir = substr($dir, 0, -6);
