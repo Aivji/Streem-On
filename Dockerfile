@@ -5,8 +5,10 @@ FROM php:8.2-apache
 RUN docker-php-ext-install pdo_mysql \
  && docker-php-ext-enable opcache
 
-# --- Apache: enable rewrite, headers, expires (caching/compression/.htaccess) ---
-RUN a2enmod rewrite headers expires deflate
+# --- Apache: force exactly ONE MPM (mod_php needs prefork; some base images
+#     ship mpm_event enabled too, which crashes with "More than one MPM loaded").
+RUN a2dismod mpm_event mpm_worker 2>/dev/null || true; \
+    a2enmod mpm_prefork rewrite headers expires deflate
 
 # --- Tuned PHP + OPcache settings ---
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-streamoverlay.ini
