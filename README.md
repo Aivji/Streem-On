@@ -98,6 +98,35 @@ php -S localhost:8080     # open http://localhost:8080
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_ADMIN_NAME` | first admin | placeholders |
 | `APP_TZ` | timezone | `UTC` |
 | `DB_WAIT_TRIES` / `DB_WAIT_DELAY` | boot DB wait loop | `30` / `2s` |
+| `STUN_URLS` | comma-separated STUN servers for the Live Studio | Google STUN |
+| `TURN_URLS` | optional TURN server(s) for cross-network OBS | — |
+| `TURN_USERNAME` / `TURN_CREDENTIAL` | TURN auth (if `TURN_URLS` set) | — |
+
+> The browser **Live Studio** works with **no extra services** using STUN. Add a
+> TURN server only if your OBS/viewer is on a *different* network than the studio.
+
+---
+
+## 🎥 Live Studio (browser) — any camera → OBS
+
+A zero-infrastructure live pipeline that runs entirely in the browser:
+
+1. **Capture** any camera — laptop/USB webcam, a **DJI Osmo Action in USB webcam
+   mode**, or a **phone** (open the phone link, or screen-mirror DJI Mimo into it).
+2. **Edit live** in `studio-live.php`: background **blur / replace / colour**
+   (AI person segmentation), brightness/contrast/saturation, zoom, mirror, name
+   banner, clock and logo overlays, plus mic mute/gain.
+3. **Mirror the edited video to OBS** — add `obs.php?t=OBS_TOKEN` as a **Browser
+   Source**. The picture arrives over **WebRTC**; the URL never changes.
+
+Signalling uses `camera-signal.php` (short polling on plain PHP + MySQL), so it
+deploys on Railway with the app — **no media server required**. For lowest latency
+keep OBS on the same PC/LAN as the studio. Publisher links are secured by a
+`publish_token`; the OBS/viewer link uses the read-only `obs_token`.
+
+> **DJI Mimo RTMP / hardware encoders (advanced):** true RTMP/SRT ingest needs the
+> optional companion media server in `deploy/camera` (MediaMTX + worker). Most users
+> should prefer the browser Live Studio above.
 
 ---
 
@@ -133,7 +162,11 @@ index.php             storefront            product.php  product page
 register/login/logout auth
 dashboard.php         user dashboard        overlay.php  per-overlay manager
 view.php              OBS Browser Source page (chat overlay)
-camera*.php / obs.php Live Camera Studio
+studio-live.php        Browser Live Studio (publisher/editor)
+phone.php             Phone / DJI Mimo publisher (token link)
+obs.php / live.php    WebRTC viewer (OBS Browser Source / public)
+camera-signal.php     WebRTC signalling relay (PHP+MySQL polling)
+camera*.php           Live Camera Studio settings + RTMP (advanced)
 inc/                  db, helpers/auth, layout (blocked from web)
 lib/                  Overlay + Camera + YouTube logic (blocked from web)
 admin/                separate admin panel

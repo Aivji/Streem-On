@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 /**
- * Clean OBS output for a Live Camera Studio.
- * Usage: add /obs.php?t=OBS_TOKEN as a Browser Source in OBS.
- * The URL is permanent — scene switches happen live via camera-status.php.
+ * OBS output for the browser Live Studio.
+ * Add /obs.php?t=OBS_TOKEN as a Browser Source in OBS. It receives the studio's
+ * EDITED video over WebRTC and renders it full-frame (transparent when idle).
+ * The URL never changes.
  */
 require_once __DIR__ . '/lib/Camera.php';
 
@@ -11,20 +12,29 @@ $token  = (string)($_GET['t'] ?? '');
 $studio = Camera::findByObsToken($token);
 if (!$studio) { http_response_code(404); header('Content-Type:text/plain'); exit('Camera output not found.'); }
 
-$statusUrl = url('camera-status.php?t=' . urlencode($token));
-$cssV = @filemtime(__DIR__ . '/assets/camera-obs.css') ?: '1';
-$jsV  = @filemtime(__DIR__ . '/assets/camera-obs.js') ?: '1';
+$signalUrl = url('camera-signal.php');
+$cssV = @filemtime(__DIR__ . '/assets/live-studio.css') ?: '1';
+$jsV  = @filemtime(__DIR__ . '/assets/live-studio.js') ?: '1';
 ?><!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Camera output — <?= e(SITE_NAME) ?></title>
-<link rel="stylesheet" href="<?= e(url('assets/camera-obs.css')) ?>?v=<?= $cssV ?>">
+<link rel="stylesheet" href="<?= e(url('assets/live-studio.css')) ?>?v=<?= $cssV ?>">
 </head>
-<body class="cam-output">
-<div id="cam-stage" class="cam-stage"></div>
+<body class="live-viewer transparent">
+<div class="stage">
+  <video id="view-video" autoplay playsinline muted></video>
+  <div id="view-wait">Waiting for the studio to go live…</div>
+</div>
 <script>
-window.CAMERA = { statusUrl: <?= json_encode($statusUrl) ?>, interval: 2500 };
+window.LIVE = {
+  role: 'view',
+  token: <?= json_encode($token) ?>,
+  signalUrl: <?= json_encode($signalUrl) ?>,
+  iceServers: <?= json_encode(ice_servers(), JSON_UNESCAPED_SLASHES) ?>,
+  interval: 1000
+};
 </script>
-<script src="<?= e(url('assets/camera-obs.js')) ?>?v=<?= $jsV ?>"></script>
+<script src="<?= e(url('assets/live-studio.js')) ?>?v=<?= $jsV ?>"></script>
 </body></html>

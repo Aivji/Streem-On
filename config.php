@@ -91,4 +91,30 @@ define('MEDIA_WHEP_BASE',      env_str('MEDIA_WHEP_BASE', 'https://your-media-se
 define('MEDIA_HLS_BASE',       env_str('MEDIA_HLS_BASE', 'https://your-media-server:8888'));
 define('MEDIA_WEBHOOK_SECRET', env_str('MEDIA_WEBHOOK_SECRET', 'change-this-media-webhook-secret'));
 
+/* ---- Live Studio (browser WebRTC) — works with NO external media server ----
+ | The in-browser Live Studio captures any webcam/phone camera, edits it (blur,
+ | color, overlays) and mirrors the edited output to OBS over WebRTC. Only STUN
+ | is needed for same-machine / same-LAN OBS. Add a TURN server (optional) to
+ | make it work across different networks / strict firewalls.
+ */
+define('STUN_URLS', env_str('STUN_URLS', 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302'));
+define('TURN_URLS', env_str('TURN_URLS', ''));           // e.g. turn:turn.example.com:3478
+define('TURN_USERNAME', env_str('TURN_USERNAME', ''));
+define('TURN_CREDENTIAL', env_str('TURN_CREDENTIAL', ''));
+
+/** ICE server list for RTCPeerConnection, as a JSON-ready array. */
+function ice_servers(): array {
+    $out = [];
+    foreach (array_filter(array_map('trim', explode(',', STUN_URLS))) as $u) {
+        $out[] = ['urls' => $u];
+    }
+    if (TURN_URLS !== '') {
+        $turn = ['urls' => array_values(array_filter(array_map('trim', explode(',', TURN_URLS))))];
+        if (TURN_USERNAME !== '')   $turn['username']   = TURN_USERNAME;
+        if (TURN_CREDENTIAL !== '') $turn['credential'] = TURN_CREDENTIAL;
+        $out[] = $turn;
+    }
+    return $out;
+}
+
 date_default_timezone_set(env_str('APP_TZ', 'UTC'));

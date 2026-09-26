@@ -450,6 +450,33 @@ function migrate_camera(PDO $pdo): void {
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         INDEX (studio_id, id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    /* ---- Browser Live Studio (WebRTC, no external media server) ----
+     | publish_token secures the publisher pages (studio-live.php / phone.php);
+     | obs_token stays the read-only viewer/OBS token. live_at is the publisher
+     | heartbeat used to show "LIVE" state. camera_signals is a tiny relay mailbox
+     | for WebRTC SDP/ICE exchanged by short polling (works on plain PHP+MySQL). */
+    add_column_if_missing($pdo, 'camera_studios', 'publish_token',
+        "ALTER TABLE camera_studios ADD COLUMN publish_token CHAR(43) NULL AFTER obs_token");
+    add_column_if_missing($pdo, 'camera_studios', 'live_at',
+        "ALTER TABLE camera_studios ADD COLUMN live_at DATETIME NULL AFTER active_scene_id");
+    // Backfill a publish_token for any studio created before this column existed.
+    foreach ($pdo->query("SELECT id FROM camera_studios WHERE publish_token IS NULL OR publish_token=''")->fetchAll() as $r) {
+        $pdo->prepare("UPDATE camera_studios SET publish_token=? WHERE id=?")
+            ->execute([gen_token(), (int)$r['id']]);
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS camera_signals (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        room_id INT UNSIGNED NOT NULL,
+        to_peer VARCHAR(48) NOT NULL,
+        from_peer VARCHAR(48) NOT NULL,
+        kind VARCHAR(24) NOT NULL,
+        body MEDIUMTEXT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_mailbox (room_id, to_peer, id),
+        INDEX idx_gc (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 }
 
 /** Seed the Live Camera Studio store product once (idempotent by slug). */

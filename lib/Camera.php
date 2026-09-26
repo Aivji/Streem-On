@@ -79,8 +79,8 @@ final class Camera {
     public static function createStudio(PDO $pdo, int $accessKeyId, int $userId,
                                         int $productId, string $name): int {
         $ins = $pdo->prepare('INSERT INTO camera_studios
-            (access_key_id,user_id,product_id,name,obs_token) VALUES (?,?,?,?,?)');
-        $ins->execute([$accessKeyId, $userId, $productId, $name, gen_token()]);
+            (access_key_id,user_id,product_id,name,obs_token,publish_token) VALUES (?,?,?,?,?,?)');
+        $ins->execute([$accessKeyId, $userId, $productId, $name, gen_token(), gen_token()]);
         $sid = (int)$pdo->lastInsertId();
 
         // Default processing + audio profile.
@@ -132,6 +132,44 @@ final class Camera {
         $st = db()->prepare("SELECT * FROM camera_studios WHERE obs_token=? LIMIT 1");
         $st->execute([$token]);
         return $st->fetch() ?: null;
+    }
+
+    /** Find a studio by its publisher token (secret; grants publish rights). */
+    public static function findByPublishToken(string $token): ?array {
+        if ($token === '') return null;
+        $st = db()->prepare("SELECT * FROM camera_studios WHERE publish_token=? LIMIT 1");
+        $st->execute([$token]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Ensure a studio has a publish_token (lazy backfill), returning it. */
+    public static function ensurePublishToken(int $studioId, int $userId): string {
+        $s = self::find($studioId, $userId);
+        if (!$s) throw new RuntimeException('Studio not found.');
+        if (!empty($s['publish_token'])) return (string)$s['publish_token'];
+        $tok = gen_token();
+        db()->prepare("UPDATE camera_studios SET publish_token=? WHERE id=?")->execute([$tok, $studioId]);
+        return $tok;
+    }
+
+    /** Rotate the publish token (revokes old publisher/phone links). */
+    public static function rotatePublishToken(int $studioId, int $userId): string {
+        self::require($studioId, $userId);
+        $tok = gen_token();
+        db()->prepare("UPDATE camera_studios SET publish_token=? WHERE id=? AND user_id=?")
+            ->execute([$tok, $studioId, $userId]);
+        return $tok;
+    }
+
+    /** Publisher heartbeat: mark the studio live now (called from signaling). */
+    public static function touchLive(int $studioId): void {
+        db()->prepare("UPDATE camera_studios SET live_at=NOW() WHERE id=?")->execute([$studioId]);
+    }
+
+    /** True when a publisher sent a heartbeat within the last few seconds. */
+    public static function isLive(array $studio, int $withinSec = 12): bool {
+        if (empty($studio['live_at'])) return false;
+        return (time() - strtotime((string)$studio['live_at'])) <= $withinSec;
     }
 
     /** Convenience: load a studio for a user or throw a 404-ish exception. */

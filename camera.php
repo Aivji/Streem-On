@@ -151,6 +151,10 @@ foreach ($devices as $d) $devById[(int)$d['id']] = $d;
 
 $obsUrl  = url('obs.php?t=' . $studio['obs_token']);
 $liveUrl = url('live.php?t=' . $studio['obs_token']);
+$pubToken  = Camera::ensurePublishToken($studioId, $uid);
+$studioUrl = url('studio-live.php?id=' . $studioId);
+$phoneUrl  = url('phone.php?p=' . $pubToken);
+$isLive    = Camera::isLive($studio);
 
 $cssV = @filemtime(__DIR__ . '/assets/camera.css') ?: '1';
 page_head('Camera Studio');
@@ -178,6 +182,29 @@ page_head('Camera Studio');
   </div>
 <?php endif; ?>
 
+<!-- Browser Live Studio (no external media server) -->
+<div class="panel" style="border:1px solid #9147ff55;background:linear-gradient(180deg,rgba(145,71,255,.10),transparent 60%)">
+  <h2>🎬 Live Studio <span class="badge <?= $isLive?'active':'' ?>"><?= $isLive?'● LIVE now':'Offline' ?></span></h2>
+  <p class="sub">Turn <b>any</b> camera — a laptop/USB webcam, a DJI Action camera in <b>USB webcam mode</b>, or your <b>phone</b> — into a clean, edited OBS source. Live preview + background blur, colour, overlays and audio all run right here in the browser, and the <b>edited</b> picture is mirrored to OBS through your output link. No extra software or server.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap;margin:14px 0">
+    <a class="btn btn-primary" href="<?= e($studioUrl) ?>">🎥 Open Live Studio</a>
+    <a class="btn btn-ghost" href="<?= e($obsUrl) ?>" target="_blank">Open OBS output</a>
+    <a class="btn btn-ghost" href="<?= e($liveUrl) ?>" target="_blank">Open public viewer</a>
+  </div>
+  <p class="sub" style="margin:0 0 6px"><b>Connect a phone</b> (or DJI Mimo via screen mirroring) — open this link on the phone and press Go live:</p>
+  <div class="cam-url"><input readonly value="<?= e($phoneUrl) ?>" onclick="this.select()"><a class="btn" href="<?= e($phoneUrl) ?>" target="_blank">Open</a></div>
+  <details class="yt-help" style="margin-top:14px">
+    <summary>❓ How each camera connects</summary>
+    <div class="yt-steps">
+      <p><b>Webcam / laptop camera:</b> Open Live Studio → pick the camera → Go live.</p>
+      <p><b>DJI Osmo Action (USB webcam mode):</b> connect by USB-C, choose “Webcam”, then in Live Studio pick it as the camera. Covers Action 4/5/6 &amp; supported Osmo models.</p>
+      <p><b>Phone / DJI Mimo:</b> open the phone link above in the phone browser and press Go live. For DJI Mimo footage, use the phone’s camera or screen-mirror Mimo into the browser.</p>
+      <p><b>Pro RTMP/SRT (DJI Mimo RTMP, hardware encoders):</b> that path needs the optional companion media server — see the “Cameras (RTMP/SRT)” section below and <span class="mono">deploy/camera</span>.</p>
+      <p class="mut">Tip: keep OBS on the same PC (or same network) as the Live Studio for the lowest latency.</p>
+    </div>
+  </details>
+</div>
+
 <!-- Overview -->
 <div class="panel">
   <h2>OBS output</h2>
@@ -201,8 +228,8 @@ page_head('Camera Studio');
 
 <!-- Cameras -->
 <div class="panel">
-  <h2>Cameras <span class="pill"><?= count($devices) ?>/<?= (int)$studio['max_devices'] ?></span></h2>
-  <p class="sub">Point your DJI / RTMP / SRT camera at the ingest URL below using its stream key.</p>
+  <h2>Cameras (RTMP/SRT — advanced) <span class="pill"><?= count($devices) ?>/<?= (int)$studio['max_devices'] ?></span></h2>
+  <p class="sub">Optional pro ingest for DJI Mimo <b>RTMP</b>, hardware encoders and remote cameras. Needs the companion media server (see <span class="mono">deploy/camera</span>). For most users the browser <b>Live Studio</b> above is simpler and needs no server.</p>
   <details class="yt-help" style="margin-bottom:14px">
     <summary>📷 How to connect a camera (OBS &amp; DJI Mimo)</summary>
     <div class="yt-steps">

@@ -90,7 +90,7 @@ page_head('Dashboard');
 <?php if ($studios): ?>
 <div class="panel">
   <h2>Your camera studios 🎥</h2>
-  <p class="sub">Live Camera Studio turns a DJI / RTMP camera into one clean OBS Browser Source.</p>
+  <p class="sub">Turn any webcam or your phone into a clean, edited OBS source — background blur, overlays and more, mirrored to OBS with no extra software.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Studio</th><th>API key</th><th>OBS output</th><th>Status</th><th></th></tr></thead>
@@ -104,7 +104,9 @@ page_head('Dashboard');
           <td class="mono" style="font-size:13px"><?= e($s['key_code']) ?></td>
           <td><a href="<?= e(url('obs.php?t=' . $s['obs_token'])) ?>" target="_blank">Open output ↗</a></td>
           <td><span class="badge <?= e($status) ?>"><?= e(ucfirst($status)) ?></span></td>
-          <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= e(url('camera.php?id=' . $s['id'])) ?>">Manage →</a></td>
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn btn-primary btn-sm" href="<?= e(url('studio-live.php?id=' . $s['id'])) ?>">🎥 Go live</a>
+            <a class="btn btn-ghost btn-sm" href="<?= e(url('camera.php?id=' . $s['id'])) ?>">Manage →</a></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

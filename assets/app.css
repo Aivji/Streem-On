@@ -40,20 +40,31 @@ img{max-width:100%;display:block}
 .nav-links a:hover{color:var(--txt)}
 
 /* buttons */
-.btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;
-  gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;cursor:pointer;border:1px solid transparent;
-  background:transparent;color:var(--txt);font-family:inherit;font-size:14px;line-height:1.15;
-  text-decoration:none;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s;white-space:nowrap}
+.btn{appearance:none;-webkit-appearance:none;position:relative;display:inline-flex;align-items:center;
+  justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;cursor:pointer;
+  border:1px solid transparent;background:transparent;color:var(--txt);font-family:inherit;font-size:14px;
+  line-height:1.15;text-decoration:none;white-space:nowrap;
+  transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+/* Glow that sits BEHIND the button and lights up on click (and keyboard focus). */
+.btn::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--btn-glow,transparent);
+  filter:blur(16px);opacity:0;transform:scale(.85);z-index:-1;pointer-events:none;
+  transition:opacity .25s ease,transform .25s ease}
+.btn:hover:not(:disabled)::before{opacity:.45;transform:scale(1.05)}
+.btn:focus-visible::before{opacity:.8;transform:scale(1.12)}
+.btn:active:not(:disabled)::before{opacity:1;transform:scale(1.22)}
+.btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
-.btn-primary{background:var(--grad);color:#fff;border-color:transparent;
-  box-shadow:0 8px 22px -12px rgba(145,71,255,.8)}
-.btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 26px -12px rgba(255,59,48,.7)}
-.btn-ghost{border-color:var(--line);color:var(--txt);background:rgba(255,255,255,.02)}
+.btn:disabled::before{opacity:0}
+
+/* Solid colours (no gradient). Each variant sets its own --btn-glow. */
+.btn-primary{background:#9147ff;color:#fff;--btn-glow:#9147ff}
+.btn-primary:hover:not(:disabled){background:#a26bff;transform:translateY(-1px)}
+.btn-ghost{border-color:var(--line);color:var(--txt);background:rgba(255,255,255,.02);--btn-glow:rgba(145,71,255,.6)}
 .btn-ghost:hover:not(:disabled){background:var(--card2);border-color:#3a3550}
+.btn-danger{background:#e23b52;color:#fff;--btn-glow:#e23b52}
+.btn-danger:hover:not(:disabled){background:#f0495f}
 .btn-sm{padding:7px 12px;font-size:13px}
 .btn-block{width:100%;justify-content:center}
-.btn-danger{background:#3a1622;color:#ff9db1;border-color:#5a2233}
-.btn-danger:hover:not(:disabled){background:#4a1a2c}
 
 /* source helper (details) */
 .yt-help{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#131019;overflow:hidden}
